@@ -11,7 +11,7 @@ import {
   extractPoster,
   contactSheet,
 } from './media.js';
-import { youtubeDownloadClip } from './adapters/youtube.js';
+import { youtubeDownloadClip, ytDlpDownloadVideo } from './adapters/youtube.js';
 import { resolveRedditMedia } from './adapters/reddit.js';
 
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) harvest/0.1';
@@ -70,10 +70,21 @@ export async function buildItem(candidate, index) {
 
       if (candidate.source === 'youtube') {
         rawVideo = await youtubeDownloadClip(candidate, { tmpDir, maxSeconds: maxClip });
+      } else if (candidate.kind === 'video' && process.env.YTDLP_COOKIES_FROM_BROWSER) {
+        rawVideo = await ytDlpDownloadVideo(candidate.sourceUrl, { tmpDir });
       } else {
         if (candidate.needsResolve) await resolveRedditMedia(candidate);
         rawVideo = path.join(tmpDir, 'video.mp4');
-        await download(candidate.mediaUrl, rawVideo, { headers: redditHeaders, maxBytes });
+        try {
+          await download(candidate.mediaUrl, rawVideo, { headers: redditHeaders, maxBytes });
+        } catch (err) {
+          if (candidate.kind === 'video') {
+            throw new Error(
+              `Reddit blocks anonymous video downloads (${err.message}). Fully close Chrome, set YTDLP_COOKIES_FROM_BROWSER=chrome in .env, and retry.`
+            );
+          }
+          throw err;
+        }
         if (candidate.audioUrl) {
           rawAudio = path.join(tmpDir, 'audio.mp4');
           try {

@@ -523,10 +523,19 @@ function describe(job) {
   return "working…";
 }
 
+async function readJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("the server isn't answering (got an HTML error page) — make sure `npm run serve` is still running");
+  }
+}
+
 async function loadLibrary() {
   const res = await fetch(`./library/index.json?t=${Date.now()}`);
   if (!res.ok) throw new Error(String(res.status));
-  const data = await res.json();
+  const data = await readJson(res);
   state.items = Array.isArray(data.items) ? data.items : [];
   buildChips();
   render();
@@ -539,6 +548,7 @@ function setBusy(on) {
 }
 
 async function pollJob(id) {
+  let parseFails = 0;
   for (;;) {
     let res;
     try {
@@ -552,7 +562,18 @@ async function pollJob(id) {
       setStatus("that harvest is gone — the server may have restarted", true);
       return;
     }
-    const job = await res.json();
+    let job;
+    try {
+      job = await readJson(res);
+      parseFails = 0;
+    } catch {
+      if (++parseFails >= 5) {
+        setStatus("lost contact with the server — make sure `npm run serve` is still running", true);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+      continue;
+    }
     if (job.status === "error") {
       localStorage.removeItem("harvest.job");
       setStatus(job.error || "harvest failed", true);
@@ -581,14 +602,24 @@ $("#searchForm").addEventListener("submit", async (e) => {
   setBusy(true);
   setStatus(`searching “${query}”…`);
   try {
-    const res = await fetch("./api/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
-    });
-    const data = await res.json();
+    const post = () =>
+      fetch("./api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+    let res = await post();
+    let data;
+    try {
+      data = await readJson(res);
+    } catch {
+      await new Promise((r) => setTimeout(r, 2000));
+      res = await post();
+      data = await readJson(res);
+    }
     if (res.status === 409) {
-      const active = await fetch("./api/active").then((r) => r.json()).catch(() => null);
+      const activeRes = await fetch("./api/active");
+      const active = await readJson(activeRes).catch(() => null);
       if (active?.jobId) {
         await pollJob(active.jobId);
         return;
@@ -623,7 +654,7 @@ $("#searchForm").addEventListener("submit", async (e) => {
     localStorage.removeItem("harvest.job");
   }
   if (!jobId) {
-    const active = await fetch("./api/active").then((r) => r.json()).catch(() => null);
+    const active = await fetch("./api/active").then(readJson).catch(() => null);
     jobId = active?.jobId ?? null;
   }
   if (!jobId) return;

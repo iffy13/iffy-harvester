@@ -260,7 +260,9 @@ export async function resolveRedditMedia(candidate) {
       break;
     }
   }
-  if (!candidate.mediaUrl) throw new Error('reddit video files unreachable (v.redd.it)');
+  if (!candidate.mediaUrl) {
+    throw new Error('v.redd.it blocks anonymous video downloads — close Chrome, set YTDLP_COOKIES_FROM_BROWSER=chrome in .env, restart');
+  }
 
   const audio = `https://v.redd.it/${id}/DASH_AUDIO_128.mp4`;
   candidate.audioUrl = (await exists(audio)) ? audio : null;
