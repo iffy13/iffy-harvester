@@ -1,0 +1,15 @@
+{
+  "name": "harvest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal reference-media harvester for Reddit and YouTube",
+  "scripts": {
+    "search": "node src/cli.js search",
+    "list": "node src/cli.js list",
+    "serve": "node src/cli.js serve",
+    "selftest": "node src/cli.js selftest",
+    "setup:ytdlp": "node src/cli.js setup-ytdlp",
+    "check:reddit": "node src/cli.js check-reddit"
+  }
+}

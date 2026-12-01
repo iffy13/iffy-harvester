@@ -1,0 +1,4 @@
+.env
+library/
+bin/
+node_modules/

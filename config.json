@@ -1,0 +1,18 @@
+{
+  "maxClipSeconds": 60,
+  "defaultCount": 8,
+  "minRedditScore": 5,
+  "maxFileMB": 120,
+  "subreddits": [
+    "roblox",
+    "robloxgamedev",
+    "Minecraft",
+    "Minecraftbuilds",
+    "animation",
+    "gamedev"
+  ],
+  "queries": [
+    "roblox walk cycle animation",
+    "roblox walk cycle"
+  ]
+}
