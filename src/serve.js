@@ -77,12 +77,42 @@ export function startServer(root, port) {
   const resolvedRoot = path.resolve(root);
 
   const server = http.createServer(async (req, res) => {
+    let url;
     let pathname;
     try {
-      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      url = new URL(req.url, 'http://localhost');
+      pathname = decodeURIComponent(url.pathname);
     } catch {
       res.writeHead(400).end('bad request');
       return;
+    }
+
+    const accessKey = process.env.HARVEST_KEY || '';
+    if (accessKey) {
+      const given = url.searchParams.get('key');
+      const cookie = decodeURIComponent(
+        (req.headers.cookie || '').match(/(?:^|;\s*)harvest_key=([^;]+)/)?.[1] ?? ''
+      );
+      if (given && given !== accessKey) {
+        const body = 'wrong key';
+        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': Buffer.byteLength(body) }).end(body);
+        return;
+      }
+      if (given === accessKey && cookie !== accessKey) {
+        url.searchParams.delete('key');
+        const rest = url.searchParams.toString();
+        res.writeHead(302, {
+          Location: `${url.pathname}${rest ? `?${rest}` : ''}`,
+          'Set-Cookie': `harvest_key=${encodeURIComponent(accessKey)}; Path=/; SameSite=Lax; Max-Age=31536000`,
+        }).end();
+        return;
+      }
+      if (cookie !== accessKey) {
+        if (pathname.startsWith('/api/')) return sendJson(res, 401, { error: 'locked — open the gallery link with your key' });
+        const body = 'this gallery is locked — open the link that includes your key (?key=…)';
+        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': Buffer.byteLength(body) }).end(body);
+        return;
+      }
     }
 
     if (pathname === '/api/search' && req.method === 'POST') {
