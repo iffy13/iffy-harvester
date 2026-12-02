@@ -76,12 +76,19 @@ start-gallery.cmd      # terminal 1
 start-tunnel.cmd       # terminal 2, prints a trycloudflare.com link
 ```
 
-The link changes every time the tunnel starts and only lives while it runs. For a permanent address on your own PC, reserve a free static domain at ngrok.com and run:
+The link changes every time the tunnel starts and only lives while it runs. For a permanent address on your own PC, reserve a free static domain at ngrok.com, then run once:
 
 ```bash
 bin\ngrok.exe config add-authtoken YOUR_TOKEN
-bin\ngrok.exe http 4000 --url=https://your-name.ngrok-free.app
 ```
+
+and start the tunnel with your reserved domain:
+
+```bash
+start-ngrok.cmd your-name.ngrok-free.app
+```
+
+If `HARVEST_KEY` is set, open `https://your-name.ngrok-free.app/?key=YOUR_KEY` once per device; the key is then remembered in a cookie.
 
 ## Deploying to a server
 
