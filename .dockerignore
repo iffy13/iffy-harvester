@@ -1,0 +1,7 @@
+.git
+.env
+library
+bin
+docs
+tunnel.log
+node_modules

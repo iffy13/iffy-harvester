@@ -76,7 +76,23 @@ start-gallery.cmd      # terminal 1
 start-tunnel.cmd       # terminal 2, prints a trycloudflare.com link
 ```
 
-The link changes every time the tunnel starts and only lives while it runs.
+The link changes every time the tunnel starts and only lives while it runs. For a permanent address on your own PC, reserve a free static domain at ngrok.com and run:
+
+```bash
+bin\ngrok.exe config add-authtoken YOUR_TOKEN
+bin\ngrok.exe http 4000 --url=https://your-name.ngrok-free.app
+```
+
+## Deploying to a server
+
+GitHub Pages cannot run this app (it needs Node, ffmpeg and yt-dlp). Any Docker host works — the repo ships a `Dockerfile`:
+
+```bash
+docker build -t iffy-harvester .
+docker run -p 4000:4000 -e HARVEST_KEY=choose-a-long-key -v harvest-data:/app/library iffy-harvester
+```
+
+On Render/Railway/Fly, point at this repo; the Dockerfile is detected. Set `HARVEST_KEY` and mount `/app/library` as a volume. Note: hosted instances are publicly reachable, so keep the key on, and most free tiers wipe the volume on redeploy.
 
 ## Personal use
 
